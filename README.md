@@ -4,4 +4,4 @@ Penny Lane T. Fernandez
 
 Ivy Marie A. Garsolao
 
-Alexa 
+Alexa A. Rival
