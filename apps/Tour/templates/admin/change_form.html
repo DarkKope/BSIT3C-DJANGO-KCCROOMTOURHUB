@@ -1,32 +1,81 @@
 {% extends "admin/base_site.html" %}
-{% load i18n static %}
+{% load i18n static admin_urls %}
+
+{% block content_title %}{% endblock %}
+{% block content_subtitle %}{% endblock %}
+
+{% block topbar_title %}{% if add %}Add{% else %}Edit{% endif %} {{ opts.verbose_name|title }}{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% url 'admin:jsi18n' %}"></script>
+    {{ media }}
+{% endblock %}
 
 {% block content_main %}
-    <h1>{% if add %}Add{% else %}Change{% endif %} {{ opts.verbose_name|title }}</h1>
-
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
+    <div class="page-header">
         <div>
-            {% if errors %}<p style="color:#ff6b6b; font-weight:600;">Please correct the errors below.</p>{% endif %}
-            
+            <h1>{% if add %}Add{% else %}Edit{% endif %} {{ opts.verbose_name|title }}</h1>
+        </div>
+    </div>
+
+    {% if errors %}
+    <div class="errornote">
+        <i class="fa-solid fa-circle-exclamation"></i> Please correct the errors below.
+    </div>
+    {% endif %}
+    {{ adminform.form.non_field_errors }}
+
+    <form method="post" enctype="multipart/form-data" class="admin-form" novalidate>
+        {% csrf_token %}
+
+        <div class="admin-form-card">
             {% for fieldset in adminform %}
+            <fieldset class="fieldset {{ fieldset.classes }}">
+                {% if fieldset.name %}<h2 class="fieldset-title">{{ fieldset.name }}</h2>{% endif %}
+                {% if fieldset.description %}<p class="fieldset-desc">{{ fieldset.description|safe }}</p>{% endif %}
+
                 {% for line in fieldset %}
                     {% for field in line %}
-                        <div class="form-row">
-                            {{ field.label_tag }}
+                    <div class="form-row{% if field.errors %} errors{% endif %}{% if field.is_readonly %} readonly-row{% endif %}">
+                        <label class="field-label"{% if not field.is_readonly %} for="{{ field.field.id_for_label }}"{% endif %}>
+                            {{ field.field.label }}{% if field.field.field.required %}<span class="req">*</span>{% endif %}
+                        </label>
+
+                        {% if field.is_readonly %}
+                            <div class="readonly">{{ field.contents }}</div>
+                        {% else %}
                             {{ field.field }}
-                            {% if field.help_text %}<div class="help" style="font-size: 0.8rem; color: #aaa; margin-top: 5px;">{{ field.help_text }}</div>{% endif %}
                             {{ field.errors }}
-                        </div>
+                        {% endif %}
+
+                        {% if field.field.help_text %}
+                            <p class="help">{{ field.field.help_text|safe }}</p>
+                        {% endif %}
+                    </div>
                     {% endfor %}
                 {% endfor %}
+            </fieldset>
             {% endfor %}
         </div>
 
-        <div class="submit-row" style="display:flex; gap:15px; margin-top: 30px;">
-            <input type="submit" value="Save" class="default" name="_save">
-            <input type="submit" value="Save and add another" name="_addanother">
-            <input type="submit" value="Save and continue editing" name="_continue">
+        {% for inline_admin_formset in inline_admin_formsets %}
+            {% include inline_admin_formset.opts.template %}
+        {% endfor %}
+
+        <div class="form-actions">
+            {% if change and has_delete_permission and original %}
+            <a href="{% url opts|admin_urlname:'delete' original.pk %}" class="btn btn-danger">
+                <i class="fa-solid fa-trash"></i> Delete
+            </a>
+            {% endif %}
+
+            <div class="form-actions-right">
+                <a href="{% url opts|admin_urlname:'changelist' %}" class="btn btn-ghost">Cancel</a>
+                <button type="submit" name="_save" class="btn btn-gold">
+                    <i class="fa-solid fa-floppy-disk"></i> Save
+                </button>
+            </div>
         </div>
     </form>
 {% endblock %}

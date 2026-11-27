@@ -76,6 +76,11 @@ TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
 
+# Authentication redirects
+# Django's admin logout accepts POST only; send users back to the public site
+# instead of the default /accounts/profile/ (which does not exist here).
+LOGOUT_REDIRECT_URL = '/'
+
 # Static files (CSS, JavaScript, Images)
 import os
 STATIC_URL = 'static/'

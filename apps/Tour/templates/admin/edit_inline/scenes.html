@@ -1,0 +1,66 @@
+{% load i18n %}
+<div class="js-inline-admin-formset inline-group scene-inline-group"
+     id="{{ inline_admin_formset.formset.prefix }}-group"
+     data-inline-type="stacked"
+     data-inline-formset="{{ inline_admin_formset.inline_formset_data }}">
+
+    <div class="scene-section-head">
+        <div>
+            <h2 class="scene-section-title">Scenes</h2>
+            <p class="scene-section-sub">Each scene is a 360&deg; panorama. Only published scenes appear on the public tour.</p>
+        </div>
+    </div>
+
+    {{ inline_admin_formset.formset.management_form }}
+    {{ inline_admin_formset.formset.non_form_errors }}
+
+    {% for inline_admin_form in inline_admin_formset %}
+    <div class="inline-related scene-card{% if inline_admin_form.original %} has_original{% endif %}{% if forloop.last and inline_admin_formset.has_add_permission %} empty-form last-related{% endif %}"
+         id="{{ inline_admin_formset.formset.prefix }}-{% if forloop.last and inline_admin_formset.has_add_permission %}empty{% else %}{{ forloop.counter0 }}{% endif %}">
+
+        <div class="scene-card-head">
+            <span class="scene-thumb">
+                {% if inline_admin_form.original.image_file %}
+                    <img src="{{ inline_admin_form.original.image_file.url }}" alt="">
+                {% else %}
+                    <i class="fa-solid fa-panorama"></i>
+                {% endif %}
+            </span>
+            <span class="scene-name">
+                {% if inline_admin_form.original %}Scene {{ forloop.counter }}{% else %}New scene{% endif %}
+            </span>
+            <span class="scene-toggles">
+                <label class="scene-toggle" for="{{ inline_admin_form.form.is_published.id_for_label }}">
+                    {{ inline_admin_form.form.is_published }}
+                    <span>Published</span>
+                </label>
+                {% if inline_admin_formset.formset.can_delete and inline_admin_formset.has_delete_permission and inline_admin_form.original %}
+                <label class="scene-remove" for="{{ inline_admin_form.form.DELETE.id_for_label }}">
+                    {{ inline_admin_form.form.DELETE }}
+                    <span>Delete</span>
+                </label>
+                {% endif %}
+            </span>
+        </div>
+
+        {% if inline_admin_form.form.non_field_errors %}{{ inline_admin_form.form.non_field_errors }}{% endif %}
+
+        <div class="scene-card-body">
+            <div class="scene-field">
+                <label class="scene-field-label" for="{{ inline_admin_form.form.image_file.id_for_label }}">360&deg; image</label>
+                {{ inline_admin_form.form.image_file }}
+                {{ inline_admin_form.form.image_file.errors }}
+            </div>
+
+            <details class="scene-advanced"{% if inline_admin_form.form.model_file.errors %} open{% endif %}>
+                <summary>3D model (optional)</summary>
+                {{ inline_admin_form.form.model_file }}
+                {{ inline_admin_form.form.model_file.errors }}
+            </details>
+        </div>
+
+        {% if inline_admin_form.needs_explicit_pk_field %}{{ inline_admin_form.pk_field.field }}{% endif %}
+        {% if inline_admin_form.fk_field %}{{ inline_admin_form.fk_field.field }}{% endif %}
+    </div>
+    {% endfor %}
+</div>

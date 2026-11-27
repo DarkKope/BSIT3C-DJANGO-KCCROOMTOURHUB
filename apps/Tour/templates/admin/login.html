@@ -1,0 +1,71 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}{% if form.errors %}Error: {% endif %}KCC Admin Sign In{% endblock %}
+
+{% block bodyclass %}{{ block.super }} login{% endblock %}
+
+{% block content_title %}{% endblock %}
+{% block content_subtitle %}{% endblock %}
+
+{% block content %}
+<div class="login-wrap">
+    <div class="login-card">
+        <div class="login-brand">
+            <div class="brand-mark"><img src="{% static 'images/kcc-seal.png' %}" alt="Kabankalan Catholic College seal"></div>
+            <h1>KCC Admin</h1>
+            <p>Sign in to manage rooms, tours and site content.</p>
+        </div>
+
+        {% if form.errors and not form.non_field_errors %}
+        <div class="errornote">
+            <i class="fa-solid fa-circle-exclamation"></i> Please correct the error below.
+        </div>
+        {% endif %}
+
+        {% for error in form.non_field_errors %}
+        <div class="errornote">{{ error }}</div>
+        {% endfor %}
+
+        {% if user.is_authenticated %}
+        <div class="errornote">
+            You are signed in as {{ username }}, but are not authorized to access this page.
+            Sign in with an administrator account instead.
+        </div>
+        {% endif %}
+
+        <form action="{{ app_path }}" method="post" id="login-form" novalidate>
+            {% csrf_token %}
+
+            <div class="form-row">
+                {{ form.username.errors }}
+                <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+                {{ form.username }}
+            </div>
+
+            <div class="form-row">
+                {{ form.password.errors }}
+                <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                {{ form.password }}
+                <input type="hidden" name="next" value="{{ next }}">
+            </div>
+
+            <button type="submit" class="login-submit">
+                <i class="fa-solid fa-right-to-bracket"></i> Sign in
+            </button>
+        </form>
+
+        <div class="login-links">
+            {% url 'admin_password_reset' as password_reset_url %}
+            {% if password_reset_url %}
+            <a href="{{ password_reset_url }}">Forgot your password?</a>
+            {% else %}
+            <span></span>
+            {% endif %}
+            <a href="{% url 'landing' %}">Back to site</a>
+        </div>
+    </div>
+
+    <p class="login-footnote">Kabankalan Catholic College &bull; Digital Rooms</p>
+</div>
+{% endblock %}

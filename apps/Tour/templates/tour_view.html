@@ -13,8 +13,19 @@
         
         #canvas-container { width: 100vw; height: 100vh; }
         
-        .ui-overlay { position: absolute; top: 20px; left: 20px; z-index: 10; color: white; pointer-events: none; text-shadow: 1px 1px 4px rgba(0,0,0,0.8); }
-        .ui-overlay h2 { font-family: 'Oswald', sans-serif; font-size: 2rem; margin: 0 0 5px 0; }
+        .ui-overlay {
+            position: absolute; top: 20px; left: 20px; z-index: 10;
+            max-width: 400px; padding: 16px 20px 14px;
+            background: rgba(10, 31, 68, 0.82);
+            border-left: 4px solid #F2A900;
+            border-radius: 0 12px 12px 0;
+            backdrop-filter: blur(8px);
+            color: white;
+            pointer-events: none;
+        }
+        .ui-overlay h2 { font-family: 'Oswald', sans-serif; font-size: 1.9rem; margin: 0 0 6px 0; line-height: 1.2; }
+        .ui-overlay .room-desc { color: #dbe7f5; font-size: 0.95rem; line-height: 1.5; margin: 0 0 10px 0; }
+        .ui-overlay .room-hint { color: #F2A900; font-size: 0.72rem; margin: 0; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; }
         
         .exit-btn { position: absolute; top: 20px; right: 20px; z-index: 10; background: #F2A900; color: #0A1F44; padding: 10px 20px; text-decoration: none; border-radius: 8px; font-weight: bold; font-family: 'Oswald', sans-serif; transition: 0.2s; }
         .exit-btn:hover { background: white; }
@@ -29,88 +40,35 @@
         .map-panel h3 { color: white; font-family: 'Oswald', sans-serif; margin-top: 0; font-size: 1.5rem; border-bottom: 1px solid #333; padding-bottom: 15px; }
         .map-group { margin-bottom: 25px; }
         .map-group-title { color: #F2A900; font-size: 0.85rem; text-transform: uppercase; font-weight: bold; margin-bottom: 10px; }
+        .map-group-desc { color: #9ca3af; font-size: 0.8rem; line-height: 1.45; margin: -4px 0 12px 0; }
         .map-item { display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 8px; margin-bottom: 10px; text-decoration: none; color: #ccc; transition: 0.2s; border: 1px solid transparent; cursor: pointer; }
         .map-item:hover { background: rgba(255,255,255,0.1); border-color: #F2A900; }
         .map-item.active { border-color: #F2A900; background: rgba(242, 169, 0, 0.1); color: white; }
         .map-item i { color: #F2A900; font-size: 1.2rem; }
 
-        /* --- SCENE DESCRIPTION CARD --- */
-        .scene-info-card {
-            position: absolute;
-            bottom: 30px;
-            right: 30px;
-            width: 350px;
-            background: rgba(10, 31, 68, 0.9);
-            backdrop-filter: blur(15px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            border-radius: 16px;
-            padding: 25px;
-            color: white;
-            z-index: 50;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            transition: opacity 0.3s ease, transform 0.3s ease;
-            transform: translateY(0);
+        /* UNAVAILABLE SCREEN */
+        .unavailable-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(10, 31, 68, 0.95); z-index: 100;
+            text-align: center;
         }
-        .scene-info-card.hidden {
-            opacity: 0;
-            transform: translateY(20px);
-            pointer-events: none;
-        }
-        .scene-info-card h3 {
-            font-family: 'Oswald', sans-serif;
-            font-size: 1.5rem;
-            color: #F2A900;
-            margin: 0 0 10px 0;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            padding-bottom: 10px;
-        }
-        .scene-info-card p {
-            font-size: 0.95rem;
-            line-height: 1.6;
-            color: #E6F0FA;
-            margin: 0;
-        }
-        .close-info {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            cursor: pointer;
-            color: #999;
-            font-size: 1.2rem;
-            transition: 0.2s;
-        }
-        .close-info:hover { color: white; }
-
-        /* FLOATING TOGGLE BUTTON */
-        .info-toggle-btn {
-            position: absolute;
-            bottom: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            background: #F2A900;
-            color: #0A1F44;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
-            cursor: pointer;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-            transition: 0.2s;
-            z-index: 49; /* Sits just behind the card */
-        }
-        .info-toggle-btn:hover { background: white; transform: scale(1.1); }
+        .unavailable-screen h1 { font-family: 'Oswald', sans-serif; font-size: 4rem; color: #ef4444; margin-bottom: 10px; }
+        .unavailable-screen p { color: #9ca3af; font-size: 1.2rem; max-width: 500px; line-height: 1.6; }
+        .unavailable-screen i { font-size: 5rem; color: #ef4444; margin-bottom: 20px; }
     </style>
 </head>
 <body>
 
     <div class="ui-overlay">
         <h2>{{ tour.classroom.name }}</h2>
-        <p>Drag to look around</p>
+        {% if tour.classroom.description %}
+            <p class="room-desc">{{ tour.classroom.description|striptags|truncatechars:180 }}</p>
+        {% endif %}
+        <p class="room-hint">Drag to look around</p>
     </div>
     
-    <a href="javascript:history.back()" class="exit-btn">Exit 3D View</a>
+    <a href="{% url 'rooms' %}" class="exit-btn">Exit 3D View</a>
 
     <button class="map-toggle-btn" onclick="toggleMap()">
         <i class="fa-solid fa-map-location-dot"></i> Room Map
@@ -122,114 +80,126 @@
         {% for room in room_list %}
             <div class="map-group">
                 <div class="map-group-title">{{ room.grouper.name }}</div>
+                {% if room.grouper.description %}<p class="map-group-desc">{{ room.grouper.description|striptags|truncatechars:90 }}</p>{% endif %}
                 {% for scene_item in room.list %}
-                    <a onclick="navigateTo('{% url 'view_room' scene_item.tour.id %}')" class="map-item {% if scene_item.id == scene.id %}active{% endif %}">
+                    <a href="{% url 'view_room' scene_item.tour.id %}?scene={{ scene_item.id }}" class="map-item {% if scene_item.id == scene.id %}active{% endif %}">
                         <i class="fa-solid fa-location-dot"></i>
-                        <span>{{ scene_item.title }}</span>
+                        <span>{{ scene_item.title|default:"Scene" }}</span>
                     </a>
                 {% endfor %}
             </div>
         {% endfor %}
     </div>
 
-    <!-- Scene Description Card (Starts visible if description exists) -->
-    {% if scene.description %}
-    
-    <!-- The Card -->
-    <div class="scene-info-card" id="infoCard">
-        <i class="fa-solid fa-xmark close-info" onclick="toggleInfo()"></i>
-        <h3>{{ scene.title }}</h3>
-        <p>{{ scene.description }}</p>
-    </div>
+    {% if scene and scene.is_published %}
+        <!-- THE SCENE IS PUBLISHED: SHOW THE 3D VIEWER -->
+        <div id="canvas-container"></div>
+        <div id="loading">Loading 3D Room...</div>
 
-    <!-- The Toggle Button (Hidden initially, shows when card is closed) -->
-    <div class="info-toggle-btn" id="infoToggleBtn" onclick="toggleInfo()" style="display: none;">
-        <i class="fa-solid fa-info"></i>
-    </div>
-    
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+        <script>
+            function toggleMap() { document.getElementById('mapPanel').classList.toggle('open'); }
+
+            function showError(message) {
+                const el = document.getElementById('loading');
+                el.style.display = 'block';
+                el.style.color = '#fca5a5';
+                el.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><br>' + message;
+            }
+
+            (function initTour() {
+                if (typeof THREE === 'undefined') {
+                    showError('Could not load the 3D engine. Check your connection and reload the page.');
+                    return;
+                }
+                if (typeof THREE.OrbitControls === 'undefined') {
+                    showError('Could not load the 3D controls. Check your connection and reload the page.');
+                    return;
+                }
+
+                {% if scene.image_file %}
+                    const imageUrl = "{{ scene.image_file.url|escapejs }}";
+                {% else %}
+                    const imageUrl = null;
+                {% endif %}
+
+                if (!imageUrl) {
+                    showError('No panorama image has been uploaded for this scene yet.');
+                    return;
+                }
+
+                let renderer;
+                try {
+                    renderer = new THREE.WebGLRenderer({ antialias: true });
+                } catch (err) {
+                    showError('Your browser cannot display 3D content (WebGL is unavailable).');
+                    return;
+                }
+
+                const scene3d = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.set(0, 0, 0.1);
+
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+                const controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.enableZoom = false;
+                controls.enablePan = false;
+                controls.rotateSpeed = -0.4;
+
+                const geometry = new THREE.SphereGeometry(500, 60, 40);
+                geometry.scale(-1, 1, 1);
+
+                const loader = new THREE.TextureLoader();
+                loader.load(
+                    imageUrl,
+                    function (texture) {
+                        texture.minFilter = THREE.LinearFilter;
+                        texture.magFilter = THREE.LinearFilter;
+                        texture.generateMipmaps = false;
+
+                        const material = new THREE.MeshBasicMaterial({ map: texture });
+                        scene3d.add(new THREE.Mesh(geometry, material));
+
+                        document.getElementById('loading').style.display = 'none';
+                    },
+                    undefined,
+                    function () {
+                        showError('The panorama image could not be loaded. Please contact the administrator.');
+                    }
+                );
+
+                window.addEventListener('resize', () => {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+
+                function animate() {
+                    requestAnimationFrame(animate);
+                    controls.update();
+                    renderer.render(scene3d, camera);
+                }
+                animate();
+            })();
+        </script>
+
+    {% else %}
+        <!-- THE SCENE IS NOT PUBLISHED: SHOW UNAVAILABLE SCREEN -->
+        <div class="unavailable-screen">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <h1>Unavailable Scene</h1>
+            {% if scene %}
+                <p>The 3D scene for this room has not been published yet. Please check back later or contact the administrator.</p>
+            {% else %}
+                <p>This room does not have any tour scenes yet. Please check back later or contact the administrator.</p>
+            {% endif %}
+        </div>
     {% endif %}
 
-    <div id="canvas-container"></div>
-    <div id="loading">Loading 3D Room...</div>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-
-    <script>
-        function toggleMap() { document.getElementById('mapPanel').classList.toggle('open'); }
-        function navigateTo(url) { window.location.href = url; }
-
-        // --- TOGGLE LOGIC FOR INFO CARD ---
-        function toggleInfo() {
-            const card = document.getElementById('infoCard');
-            const btn = document.getElementById('infoToggleBtn');
-            
-            if (card.classList.contains('hidden')) {
-                // Show Card, Hide Button
-                card.classList.remove('hidden');
-                btn.style.display = 'none';
-            } else {
-                // Hide Card, Show Button
-                card.classList.add('hidden');
-                btn.style.display = 'flex';
-            }
-        }
-
-        // --- 3D Viewer Setup ---
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 0, 0.1);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        document.getElementById('canvas-container').appendChild(renderer.domElement);
-
-        const controls = new THREE.OrbitControls(camera, renderer.domElement);
-        controls.enableZoom = false;
-        controls.enablePan = false;
-        controls.rotateSpeed = -0.4;
-
-        {% if scene.image_file %}
-            const imageUrl = "{{ scene.image_file.url }}";
-        {% elif scene.image_url %}
-            const imageUrl = "{{ scene.image_url }}";
-        {% else %}
-            const imageUrl = null;
-        {% endif %}
-
-        if (!imageUrl) {
-            document.getElementById('loading').innerHTML = "Error: No image found.";
-            document.getElementById('loading').style.color = "red";
-        } else {
-            const geometry = new THREE.SphereGeometry(500, 60, 40);
-            geometry.scale(-1, 1, 1); 
-
-            const loader = new THREE.TextureLoader();
-            loader.load(imageUrl, function (texture) {
-                texture.minFilter = THREE.LinearFilter; 
-                texture.magFilter = THREE.LinearFilter;
-                texture.generateMipmaps = false;
-
-                const material = new THREE.MeshBasicMaterial({ map: texture });
-                const sphere = new THREE.Mesh(geometry, material);
-                scene.add(sphere);
-                
-                document.getElementById('loading').style.display = 'none';
-            });
-        }
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        function animate() {
-            requestAnimationFrame(animate);
-            controls.update();
-            renderer.render(scene, camera);
-        }
-        animate();
-    </script>
 </body>
 </html>

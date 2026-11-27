@@ -1,34 +1,347 @@
 {% extends "admin/base_site.html" %}
 {% load i18n static %}
 
+{% block content_title %}{% endblock %}
+{% block content_subtitle %}{% endblock %}
+
 {% block content_main %}
 <style>
-    /* 1. Force hide Django's default cropped title */
-    #content > h1:first-child { 
-        display: none !important; 
+    /* Full-screen background canvas */
+    #canvas-area {
+        position: relative;
+        display: flex; flex-direction: column; justify-content: center;
+        box-sizing: border-box;
+        min-height: calc(100vh - 76px);
+        margin: -26px -32px -48px;
+        padding: 64px clamp(24px, 8vw, 120px);
+        background: linear-gradient(rgba(10, 31, 68, 0.85), rgba(10, 31, 68, 0.85)),
+                    {% if settings.background_image %}url('{{ settings.background_image.url }}'){% else %}url('{% static 'images/kcc-building.jpg' %}'){% endif %} center/cover no-repeat;
+        overflow: hidden;
     }
 
-    /* 2. Force the background image to fill the whole area */
-    .admin-content-wrapper {
-        background: linear-gradient(rgba(10, 31, 68, 0.7), rgba(10, 31, 68, 0.7)), 
-                    url('https://images.unsplash.com/photo-1573164713988-8665fc963095?auto=format&fit=crop&q=80&w=1920') center/cover no-repeat !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        min-height: 100vh !important; 
-        padding-left: 120px !important; 
-        margin-top: -20px !important; 
+    /* Hero Text */
+    .hero-title { font-family: 'Oswald', sans-serif; font-size: clamp(2.6rem, 6vw, 5.5rem); line-height: 1.1; text-transform: uppercase; margin-bottom: 20px; color: #ffffff !important; text-shadow: 2px 2px 10px rgba(0,0,0,0.5); position: relative; }
+    .hero-desc { color: #E6F0FA !important; font-size: clamp(1rem, 1.6vw, 1.3rem); max-width: 600px; line-height: 1.6; font-weight: 300; text-shadow: 1px 1px 4px rgba(0,0,0,0.8); }
+
+    /* Editable Areas */
+    [contenteditable="true"] { outline: none; transition: 0.2s; border-radius: 8px; }
+    .edit-active [contenteditable="true"] { border: 2px dashed rgba(242, 169, 0, 0.4); padding: 5px; cursor: text; }
+    .edit-active [contenteditable="true"]:hover { background-color: rgba(255, 255, 255, 0.05); border-color: #F2A900; }
+    .edit-active [contenteditable="true"]:focus { background-color: rgba(255, 255, 255, 0.1); border: 2px solid #F2A900; box-shadow: 0 0 15px rgba(242, 169, 0, 0.2); }
+
+    /* Pencil Button */
+    .pencil-btn {
+        position: fixed; bottom: 40px; right: 40px; width: 70px; height: 70px;
+        background: #F2A900; color: #0A1F44; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        font-size: 2rem; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 1000;
+    }
+    .pencil-btn:hover { transform: scale(1.1) rotate(15deg); background: #fff; }
+    .pencil-btn.active { background: #ef4444; color: white; transform: rotate(90deg); }
+
+    /* Toolbar */
+    .editor-toolbar {
+        position: fixed; bottom: 40px; left: calc(50% + 132px); transform: translateX(-50%) translateY(100px);
+        background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px;
+        padding: 12px 20px; display: flex; gap: 10px; align-items: center;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.5); z-index: 1000; opacity: 0; transition: all 0.4s ease;
+        flex-wrap: wrap; justify-content: center;
+    }
+    .editor-toolbar.active { transform: translateX(-50%) translateY(0); opacity: 1; }
+    
+    .tool-group { display: flex; gap: 5px; align-items: center; background: rgba(255,255,255,0.05); padding: 5px 10px; border-radius: 12px; }
+    .tool-btn { background: transparent; border: none; color: #cbd5e1; font-size: 1.1rem; cursor: pointer; padding: 8px 12px; border-radius: 8px; transition: 0.2s; display: flex; align-items: center; gap: 5px; }
+    .tool-btn:hover { background: rgba(255,255,255,0.15); color: #ffffff; }
+    .tool-btn.danger:hover { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+    
+    .font-select { background: transparent; color: #cbd5e1; border: none; padding: 8px; outline: none; cursor: pointer; font-size: 0.9rem; }
+    .font-select option { background: #0f172a; color: white; }
+    
+    .color-picker-wrapper { position: relative; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; border: 2px solid #cbd5e1; cursor: pointer; }
+    .color-picker-wrapper input[type="color"] { position: absolute; top: -10px; left: -10px; width: 60px; height: 60px; cursor: pointer; border: none; }
+
+    .save-btn { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; font-weight: 700; padding: 10px 20px; border-radius: 12px; border: none; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+    .save-btn:hover { transform: translateY(-2px); }
+
+    /* Dynamic Elements */
+    .dynamic-text { position: absolute; padding: 10px; border: 1px dashed transparent; cursor: move; min-width: 150px; min-height: 50px; resize: both; overflow: auto; font-size: 2rem; font-family: 'Inter', sans-serif; color: #ffffff; line-height: 1.3; box-sizing: border-box; border-radius: 8px; text-shadow: 1px 1px 4px rgba(0,0,0,0.8); }
+    .dynamic-image { position: absolute; cursor: move; max-width: 100%; border-radius: 12px; border: 2px dashed transparent; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    .edit-active .dynamic-text, .edit-active .dynamic-image { border-color: rgba(242, 169, 0, 0.4); }
+    .dynamic-text:hover, .dynamic-image:hover { border-color: #F2A900 !important; background: rgba(0,0,0,0.1); }
+    .dynamic-text:focus { border: 2px solid #F2A900 !important; outline: none; }
+
+    /* Save Notification */
+    #save-status { position: fixed; top: 96px; right: 32px; background: rgba(34, 197, 94, 0.95); color: white; padding: 15px 25px; border-radius: 12px; font-weight: 600; opacity: 0; transition: 0.3s; z-index: 9999; pointer-events: none; }
+    #save-status.show { opacity: 1; }
+
+    @media (max-width: 1000px) {
+        #canvas-area { margin: -22px -20px -110px; min-height: calc(100vh - 76px); padding: 48px 24px 80px; }
+    }
+
+    @media (max-width: 860px) {
+        #canvas-area { min-height: calc(100vh - 68px); padding-bottom: 110px; }
+        .editor-toolbar { left: 50%; bottom: 90px; }
+        .pencil-btn { bottom: 100px; right: 20px; width: 58px; height: 58px; font-size: 1.5rem; }
+        #save-status { top: 84px; right: 16px; }
     }
 </style>
 
-<!-- The Hero Text -->
-<div class="hero">
-    <h1 style="font-family: 'Oswald', sans-serif !important; font-size: 5.5rem !important; line-height: 1.1 !important; text-transform: uppercase !important; margin-bottom: 20px !important; color: #ffffff !important; text-shadow: 2px 2px 10px rgba(0,0,0,0.5) !important; display: block !important;">
-        Step Inside<br><span style="color: #F2A900 !important;">KCC Digital</span><br>Rooms.
-    </h1>
+<div id="save-status"><i class="fa-solid fa-check-circle"></i> Design Saved!</div>
+
+<!-- The Canvas Area -->
+<div id="canvas-area">
+    <div class="hero" style="position: relative; z-index: 10;">
+        <h1 class="hero-title">
+            <span contenteditable="false" id="edit-line1">{{ settings.title_line_1|default:"STEP INSIDE" }}</span><br>
+            <span contenteditable="false" id="edit-line2" style="color: {{ settings.highlight_color|default:'#F2A900' }} !important;">{{ settings.title_line_2|default:"KCC DIGITAL" }}</span><br>
+            <span contenteditable="false" id="edit-line3">{{ settings.title_line_3|default:"ROOMS." }}</span>
+        </h1>
+        <p class="hero-desc" contenteditable="false" id="edit-desc">{{ settings.description|default:"Immerse yourself in our interactive 360° learning environments. Navigate through the halls of Kabankalan Catholic College from the comfort of your screen." }}</p>
+    </div>
     
-    <p style="color: #E6F0FA !important; font-size: 1.3rem !important; max-width: 600px !important; line-height: 1.6 !important; font-weight: 300 !important; text-shadow: 1px 1px 4px rgba(0,0,0,0.8) !important; display: block !important;">
-        Immerse yourself in our interactive 360° learning environments. Navigate through the halls of Kabankalan Catholic College from the comfort of your screen.
-    </p>
+    <!-- Load previously saved custom elements -->
+    {% for el in settings.custom_elements %}
+        {% if el.type == 'text' %}
+            <div class="dynamic-text" contenteditable="false" data-id="{{ el.id }}" style="top: {{ el.top }}; left: {{ el.left }}; width: {{ el.width }}; height: {{ el.height }}; font-family: {{ el.font }}; color: {{ el.color }};">{{ el.content }}</div>
+        {% elif el.type == 'image' %}
+            <img src="{{ el.content }}" class="dynamic-image" data-id="{{ el.id }}" style="top: {{ el.top }}; left: {{ el.left }}; width: {{ el.width }};">
+        {% endif %}
+    {% endfor %}
 </div>
+
+<!-- Pencil Icon -->
+<div class="pencil-btn" id="pencilBtn" onclick="toggleEditor()">
+    <i class="fa-solid fa-pen"></i>
+</div>
+
+<!-- Toolbar -->
+<div class="editor-toolbar" id="toolbar">
+    <div class="tool-group">
+        <button class="tool-btn" onclick="addText()"><i class="fa-solid fa-plus"></i> Text</button>
+        <label class="tool-btn" style="cursor: pointer; margin: 0;">
+            <i class="fa-solid fa-image"></i> Image
+            <input type="file" id="imageUpload" accept="image/*" style="display: none;" onchange="addImage(event)">
+        </label>
+    </div>
+    <div class="tool-group">
+        <select class="font-select" id="fontSelect" onchange="changeFont(this.value)">
+            <option value="'Oswald', sans-serif">Oswald</option>
+            <option value="'Inter', sans-serif" selected>Inter</option>
+            <option value="Arial, sans-serif">Arial</option>
+        </select>
+        <div class="color-picker-wrapper">
+            <input type="color" id="colorPicker" value="#F2A900" onchange="changeColor(this.value)">
+        </div>
+    </div>
+    <div class="tool-group">
+        <button class="tool-btn danger" onclick="deleteSelected()"><i class="fa-solid fa-trash"></i></button>
+    </div>
+    <button class="save-btn" onclick="saveChanges()"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+</div>
+
+<script>
+    let isEditing = false;
+    let activeElement = null;
+
+    // 1. Toggle Editor
+    function toggleEditor() {
+        isEditing = !isEditing;
+        const pencil = document.getElementById('pencilBtn');
+        const toolbar = document.getElementById('toolbar');
+        const canvas = document.getElementById('canvas-area');
+        const editables = document.querySelectorAll('[contenteditable]');
+
+        if (isEditing) {
+            pencil.classList.add('active');
+            pencil.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            toolbar.classList.add('active');
+            canvas.classList.add('edit-active');
+            editables.forEach(el => el.setAttribute('contenteditable', 'true'));
+            
+            // Make all existing dynamic elements draggable
+            document.querySelectorAll('.dynamic-text, .dynamic-image').forEach(makeDraggable);
+        } else {
+            pencil.classList.remove('active');
+            pencil.innerHTML = '<i class="fa-solid fa-pen"></i>';
+            toolbar.classList.remove('active');
+            canvas.classList.remove('edit-active');
+            editables.forEach(el => el.setAttribute('contenteditable', 'false'));
+        }
+    }
+
+    // 2. Selection
+    document.addEventListener('mousedown', function(e) {
+        if (!isEditing) return;
+        if (e.target.closest('.tool-btn') || e.target.closest('.editor-toolbar') || e.target.closest('.pencil-btn')) return;
+
+        let target = e.target;
+        if (target.classList.contains('dynamic-text') || target.classList.contains('dynamic-image')) {
+            activeElement = target;
+        } else if (target.parentElement.classList.contains('dynamic-text')) {
+            activeElement = target.parentElement;
+        } else {
+            activeElement = null;
+        }
+    });
+
+    // 3. Add Text
+    function addText() {
+        const canvas = document.getElementById('canvas-area');
+        const newText = document.createElement('div');
+        newText.className = 'dynamic-text';
+        newText.contentEditable = "true";
+        newText.innerText = "New Text Box";
+        
+        // Random ID
+        newText.setAttribute('data-id', 'el_' + Date.now());
+        
+        newText.style.top = "40%";
+        newText.style.left = "30%";
+        newText.style.width = "250px";
+        newText.style.height = "auto";
+        
+        canvas.appendChild(newText);
+        makeDraggable(newText);
+        activeElement = newText;
+        newText.focus();
+    }
+
+    // 4. Add Image
+    function addImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const canvas = document.getElementById('canvas-area');
+            const img = document.createElement('img');
+            img.src = e.target.result;
+            img.className = 'dynamic-image';
+            img.setAttribute('data-id', 'img_' + Date.now());
+            img.style.top = "20%";
+            img.style.left = "50%";
+            img.style.width = "300px";
+            
+            canvas.appendChild(img);
+            makeDraggable(img);
+            activeElement = img;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // 5. Edit Style
+    function changeColor(color) { if (activeElement) activeElement.style.color = color; }
+    function changeFont(font) { if (activeElement) activeElement.style.fontFamily = font; }
+    
+    // 6. Delete
+    function deleteSelected() {
+        if (activeElement) {
+            if (activeElement.classList.contains('dynamic-text') || activeElement.classList.contains('dynamic-image')) {
+                activeElement.remove();
+            } else {
+                activeElement.innerText = "";
+            }
+            activeElement = null;
+        }
+    }
+
+    // 7. Drag Logic
+    function makeDraggable(elmnt) {
+        let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+        elmnt.onmousedown = dragMouseDown;
+
+        function dragMouseDown(e) {
+            if (!isEditing) return;
+            // If clicking inside a text box to edit, don't drag
+            if (elmnt.classList.contains('dynamic-text') && e.target === elmnt && document.activeElement === elmnt) return;
+
+            e = e || window.event;
+            e.preventDefault();
+            
+            // Bring to front
+            document.querySelectorAll('.dynamic-text, .dynamic-image').forEach(el => el.style.zIndex = "10");
+            elmnt.style.zIndex = "100";
+
+            pos3 = e.clientX;
+            pos4 = e.clientY;
+            document.onmouseup = closeDragElement;
+            document.onmousemove = elementDrag;
+        }
+
+        function elementDrag(e) {
+            e = e || window.event;
+            e.preventDefault();
+            pos1 = pos3 - e.clientX;
+            pos2 = pos4 - e.clientY;
+            pos3 = e.clientX;
+            pos4 = e.clientY;
+            elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
+            elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
+        }
+
+        function closeDragElement() {
+            document.onmouseup = null;
+            document.onmousemove = null;
+        }
+    }
+
+    // 8. SAVE DATA (No Screenshots!)
+    function showSaveStatus(message, ok) {
+        const toast = document.getElementById('save-status');
+        toast.innerHTML = (ok
+            ? '<i class="fa-solid fa-check-circle"></i> '
+            : '<i class="fa-solid fa-triangle-exclamation"></i> ') + message;
+        toast.style.background = ok ? 'rgba(34, 197, 94, 0.95)' : 'rgba(239, 68, 68, 0.95)';
+        toast.classList.add('show');
+        setTimeout(() => { toast.classList.remove('show'); }, 3000);
+    }
+
+    function saveChanges() {
+        let customElements = [];
+        
+        // Loop through all dynamic elements and record their properties
+        document.querySelectorAll('.dynamic-text, .dynamic-image').forEach(el => {
+            let item = {
+                type: el.classList.contains('dynamic-text') ? 'text' : 'image',
+                id: el.getAttribute('data-id'),
+                top: el.style.top,
+                left: el.style.left,
+                width: el.style.width,
+                content: el.classList.contains('dynamic-text') ? el.innerText : el.src,
+            };
+            
+            if (el.classList.contains('dynamic-text')) {
+                item.height = el.style.height;
+                item.font = el.style.fontFamily || "'Inter', sans-serif";
+                item.color = el.style.color || "#ffffff";
+            }
+            
+            customElements.push(item);
+        });
+
+        const data = {
+            'title_line_1': document.getElementById('edit-line1').innerText,
+            'title_line_2': document.getElementById('edit-line2').innerText,
+            'title_line_3': document.getElementById('edit-line3').innerText,
+            'description': document.getElementById('edit-desc').innerText,
+            'custom_elements': customElements
+        };
+
+        fetch("{% url 'save_home_settings' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+            body: JSON.stringify(data)
+        }).then(res => res.json().then(body => ({ ok: res.ok, body: body })))
+          .then(result => {
+              if (result.ok && result.body.status === 'success') {
+                  showSaveStatus('Design Saved!', true);
+              } else {
+                  showSaveStatus(result.body.message || 'Could not save your changes.', false);
+              }
+          })
+          .catch(() => {
+              showSaveStatus('Could not save your changes. Please reload and try again.', false);
+          });
+    }
+</script>
 {% endblock %}

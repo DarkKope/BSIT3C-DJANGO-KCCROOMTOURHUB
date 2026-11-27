@@ -1,0 +1,18 @@
+<div class="kcc-file-field">
+    {% if widget.is_initial %}
+        <div class="kcc-current-file">
+            {% if widget.show_filename %}
+                <a href="{{ widget.value.url }}" target="_blank" rel="noopener">{{ widget.value.name }}</a>
+            {% else %}
+                <span class="kcc-current-label">Current image</span>
+            {% endif %}
+            {% if not widget.required %}
+            <label class="kcc-clear-file" for="{{ widget.checkbox_id }}">
+                <input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}>
+                {{ widget.clear_checkbox_label }}
+            </label>
+            {% endif %}
+        </div>
+    {% endif %}
+    <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+</div>

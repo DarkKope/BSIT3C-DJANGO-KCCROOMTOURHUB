@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,12 +10,12 @@
     
     <style>
         :root {
-            /* KCC Color Palette */
-            --kcc-blue: #0A1F44; 
-            --kcc-gold: #F2A900; 
-            --kcc-light-blue: #E6F0FA; 
+            /* Changed to the deep Navy Blue theme from the About page */
+            --kcc-blue: #0A1F44;
+            --bg-sidebar: #081730; /* Slightly darker navy for sidebar contrast */
+            --kcc-gold: #F2A900;
             --text-light: #ffffff;
-            --text-muted: #8898aa;
+            --text-muted: #9ca3af;
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         
@@ -26,127 +27,115 @@
             min-height: 100vh; 
         }
 
-        /* Sidebar (Same as Dashboard) */
+        /* Fills the fixed sidebar column while the page scrolls */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100px;
+            height: 100vh;
+            background-color: var(--bg-sidebar);
+            z-index: 0;
+        }
+
+        /* Sidebar */
         .sidebar { 
             width: 100px; 
-            background-color: rgba(10, 31, 68, 0.95); 
-            backdrop-filter: blur(10px);
+            background-color: var(--bg-sidebar); 
             border-right: 1px solid rgba(255, 255, 255, 0.1); 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            padding-top: 30px; 
-            position: fixed; 
-            height: 100vh; 
-            z-index: 100; 
+            display: flex; flex-direction: column; align-items: center; padding-top: 30px; position: fixed; height: 100vh; z-index: 100; 
         }
-        .sidebar-logo { font-size: 1.5rem; color: var(--kcc-gold); margin-bottom: 50px; text-align: center; }
+        .sidebar-logo { font-size: 1.8rem; color: var(--kcc-gold); margin-bottom: 36px; display: flex; justify-content: center; align-items: center;}
+        .sidebar-logo img { width: 60px; height: 60px; object-fit: contain; display: block; filter: drop-shadow(0 0 5px rgba(242, 169, 0, 0.3)); }
+        
         .sidebar-menu { list-style: none; width: 100%; padding: 0 10px; }
         .sidebar-menu li { width: 100%; text-align: center; margin-bottom: 15px; }
-        .sidebar-btn { 
-            background: none; border: none; color: var(--kcc-light-blue); font-size: 1.2rem; 
-            cursor: pointer; transition: 0.3s; padding: 15px 5px; width: 100%; 
-            display: flex; flex-direction: column; align-items: center; gap: 5px; 
-            text-decoration: none; border-radius: 8px; 
-        }
+        .sidebar-btn { background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; transition: 0.3s; padding: 15px 5px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 5px; text-decoration: none; border-radius: 8px; }
         .sidebar-btn span { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
-        .sidebar-btn:hover, .sidebar-btn.active { color: var(--kcc-blue); background-color: var(--kcc-gold); }
-        .sidebar-btn.active { border-left: 4px solid var(--kcc-light-blue); }
+        .sidebar-btn:hover, .sidebar-btn.active { color: var(--kcc-gold); background-color: rgba(255, 255, 255, 0.05); }
+        .sidebar-btn.active { border-left: 3px solid var(--kcc-gold); }
 
         /* Main Content */
-        .main-content { 
-            margin-left: 100px; 
-            flex-grow: 1; 
-            padding: 40px 60px; 
-            width: 100%;
-        }
+        .main-content { margin-left: 100px; flex-grow: 1; padding: 40px; max-width: 1400px; }
         
-        .header { 
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1); 
-            padding-bottom: 20px; 
-            margin-bottom: 40px; 
-        }
-        .header .logo { 
-            font-family: 'Oswald', sans-serif; 
-            font-size: 2rem; 
-            font-weight: 700; 
-            color: var(--kcc-gold); 
-            letter-spacing: 2px;
-        }
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 10px; margin-bottom: 40px; }
+        .header .logo { font-family: 'Oswald', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--kcc-gold);}
 
-        /* Title Area */
-        .page-title {
-            font-family: 'Oswald', sans-serif;
-            font-size: 3.5rem;
-            text-transform: uppercase;
-            margin-bottom: 40px;
-            line-height: 1.1;
-        }
-        .page-title span { color: var(--kcc-gold); }
-
+        /* Section Title Layout - Removed [01] */
+        .section-header { display: flex; align-items: center; margin-bottom: 30px; }
+        .section-title { color: var(--text-light); font-family: 'Oswald', sans-serif; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 1px; }
+        .section-title span { color: var(--kcc-gold); font-weight: 700; } 
+        
         /* Rooms Grid */
-        .rooms-grid { 
-            display: grid; 
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
-            gap: 25px; 
-        }
+        .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; }
         
+        /* Room Card with panorama preview */
         .room-card { 
+            position: relative;
             background-color: rgba(255, 255, 255, 0.05); 
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(5px);
-            border-radius: 12px; 
-            padding: 40px 20px; 
-            text-align: center; 
+            border-radius: 16px; 
+            overflow: hidden;
+            display: flex; flex-direction: column;
             text-decoration: none; 
             color: var(--text-light); 
-            transition: 0.3s; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            justify-content: center; 
-            height: 250px; 
+            transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s, background-color 0.3s; 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
         }
-        
         .room-card:hover { 
-            background-color: var(--kcc-gold); 
+            background-color: rgba(255, 255, 255, 0.08); 
+            border-color: var(--kcc-gold); 
             transform: translateY(-5px); 
-            border-color: var(--kcc-gold);
-            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            box-shadow: 0 18px 35px rgba(0, 0, 0, 0.35); 
         }
-        
-        .room-card:hover .room-icon, 
-        .room-card:hover .room-name { color: var(--kcc-blue); }
-        
-        .room-icon { 
-            font-size: 3.5rem; 
-            color: var(--kcc-gold); 
-            margin-bottom: 20px; 
-            transition: 0.3s; 
+
+        .room-thumb { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: #081730; }
+        .room-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
+        .room-card:hover .room-thumb img { transform: scale(1.06); }
+        .room-thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8, 23, 48, 0.85), rgba(8, 23, 48, 0) 55%); pointer-events: none; }
+
+        .room-badge { 
+            position: absolute; top: 12px; left: 12px; z-index: 2;
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(10, 31, 68, 0.85); color: var(--kcc-gold);
+            border: 1px solid rgba(242, 169, 0, 0.45);
+            padding: 5px 10px; border-radius: 999px;
+            font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+            backdrop-filter: blur(6px);
         }
-        
-        .room-name { 
-            font-family: 'Oswald', sans-serif; 
-            font-size: 1.5rem; 
-            text-transform: uppercase; 
-            letter-spacing: 1px;
+
+        .room-body { padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 8px; }
+        .room-name { font-family: 'Oswald', sans-serif; font-size: 1.2rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+        .room-card:hover .room-name { color: var(--kcc-gold); }
+        .room-desc {
+            color: var(--text-muted); font-size: 0.9rem; line-height: 1.5;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
         }
-        
-        .empty-msg { 
-            color: var(--text-muted); 
-            grid-column: 1 / -1; 
-            text-align: center; 
-            padding: 50px; 
-            border: 1px dashed rgba(255, 255, 255, 0.2); 
-            border-radius: 12px;
-            font-size: 1.2rem;
+        .room-tag {
+            align-self: flex-start; margin-top: 2px;
+            color: var(--kcc-gold); border: 1px solid rgba(242, 169, 0, 0.4);
+            background: rgba(242, 169, 0, 0.08); border-radius: 999px;
+            padding: 3px 10px; font-size: 0.7rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.06em;
         }
+
+        /* Unavailable Room Card */
+        .room-card.unavailable { background-color: rgba(0, 0, 0, 0.2); border: 1px dashed rgba(255, 255, 255, 0.12); cursor: not-allowed; }
+        .room-card.unavailable:hover { transform: none; background-color: rgba(0, 0, 0, 0.2); border-color: rgba(255, 255, 255, 0.12); box-shadow: none; }
+        .room-card.unavailable .room-thumb { display: flex; align-items: center; justify-content: center; background: rgba(8, 23, 48, 0.6); }
+        .room-card.unavailable .room-thumb::after { display: none; }
+        .room-card.unavailable .room-thumb i { font-size: 2.5rem; color: var(--text-muted); }
+        .room-card.unavailable .room-name { color: var(--text-muted); }
+        .unavailable-text { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        .empty-msg { color: var(--text-muted); grid-column: 1 / -1; text-align: center; padding: 50px; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 12px; font-size: 1.2rem; }
     </style>
 </head>
 <body>
     <!-- SIDEBAR -->
     <div class="sidebar">
-        <div class="sidebar-logo"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div class="sidebar-logo"><img src="{% static 'images/kcc-seal.png' %}" alt="Kabankalan Catholic College seal"></div>
         <ul class="sidebar-menu">
             <li><a href="{% url 'dashboard' %}" class="sidebar-btn" title="Home"><i class="fa-solid fa-house"></i><span>Home</span></a></li>
             <li><a href="{% url 'rooms' %}" class="sidebar-btn active" title="Rooms"><i class="fa-solid fa-door-open"></i><span>Rooms</span></a></li>
@@ -161,26 +150,44 @@
             <div class="logo">KCC.</div>
         </div>
 
-        <h1 class="page-title">Explore <br><span>Special Rooms.</span></h1>
+        <!-- Dynamic Section Header -->
+        <div class="section-header">
+            <div class="section-title">
+                Total Rooms: <span>{{ classrooms|length }}</span>
+            </div>
+        </div>
 
+        <!-- Rooms Grid -->
         <div class="rooms-grid">
             {% for room in classrooms %}
-           {% if room.tours.exists %}
-    <!-- If the room has a tour, make it clickable -->
-    <a href="{% url 'view_room' room.tours.first.id %}" class="room-card">
-        <i class="fa-solid fa-chalkboard-user room-icon"></i>
-        <div class="room-name">{{ room.name }}</div>
-    </a>
-{% else %}
-    <!-- If the room has no tour, show a disabled card -->
-    <div class="room-card" style="opacity: 0.5; cursor: not-allowed;">
-        <i class="fa-solid fa-lock room-icon"></i>
-        <div class="room-name">{{ room.name }}</div>
-        <small style="color: #6b7280; margin-top: 10px;">No tour added yet</small>
-    </div>
-{% endif %}
+                {% with scene=room.preview_scene %}
+                    {% if scene %}
+                        <!-- VALID CARD -->
+                        <a href="{% url 'view_room' scene.tour_id %}?scene={{ scene.id }}" class="room-card">
+                            <div class="room-thumb">
+                                <img src="{{ scene.image_file.url }}" alt="{{ room.name }} preview" loading="lazy">
+                                <span class="room-badge"><i class="fa-solid fa-vr-cardboard"></i> 360&deg;</span>
+                            </div>
+                            <div class="room-body">
+                                <div class="room-name">{{ room.name }}</div>
+                                {% if room.description %}
+                                    <p class="room-desc">{{ room.description|striptags|truncatechars:120 }}</p>
+                                {% endif %}
+                            </div>
+                        </a>
+                    {% else %}
+                        <!-- UNAVAILABLE -->
+                        <div class="room-card unavailable">
+                            <div class="room-thumb"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <div class="room-body">
+                                <div class="room-name">{{ room.name }}</div>
+                                <div class="unavailable-text">Unavailable Scene</div>
+                            </div>
+                        </div>
+                    {% endif %}
+                {% endwith %}
             {% empty %}
-            <div class="empty-msg">No rooms available. Please add classrooms in the Admin Panel.</div>
+                <div class="empty-msg">No rooms available. Please add classrooms in the Admin Panel.</div>
             {% endfor %}
         </div>
     </div>

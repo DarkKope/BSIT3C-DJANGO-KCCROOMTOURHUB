@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,10 +10,22 @@
     <style>
         :root { --kcc-blue: #0A1F44; --kcc-gold: #F2A900; --kcc-light-blue: #E6F0FA; --text-light: #ffffff; }
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Inter', sans-serif; background-color: var(--kcc-blue); color: var(--text-light); display: flex; min-height: 100vh; }
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-light);
+            display: flex;
+            min-height: 100vh;
+            background-color: var(--kcc-blue);
+            background-image: linear-gradient(rgba(10, 31, 68, 0.9), rgba(10, 31, 68, 0.9)), url('{% if settings.background_image %}{{ settings.background_image.url }}{% else %}{% static 'images/kcc-building.jpg' %}{% endif %}');
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
         
         .sidebar { width: 100px; background-color: rgba(10, 31, 68, 0.95); backdrop-filter: blur(10px); border-right: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; align-items: center; padding-top: 30px; position: fixed; height: 100vh; z-index: 100; }
-        .sidebar-logo { font-size: 1.5rem; color: var(--kcc-gold); margin-bottom: 50px; text-align: center; }
+        .sidebar-logo { font-size: 1.5rem; color: var(--kcc-gold); margin-bottom: 36px; text-align: center; }
+        .sidebar-logo img { width: 60px; height: 60px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 0 5px rgba(242, 169, 0, 0.3)); }
         .sidebar-menu { list-style: none; width: 100%; padding: 0 10px; }
         .sidebar-menu li { width: 100%; text-align: center; margin-bottom: 15px; }
         .sidebar-btn { background: none; border: none; color: var(--kcc-light-blue); font-size: 1.2rem; cursor: pointer; transition: 0.3s; padding: 15px 5px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 5px; text-decoration: none; border-radius: 8px; }
@@ -20,7 +33,7 @@
         .sidebar-btn:hover, .sidebar-btn.active { color: var(--kcc-blue); background-color: var(--kcc-gold); }
         .sidebar-btn.active { border-left: 4px solid var(--kcc-light-blue); }
 
-        .main-content { margin-left: 100px; flex-grow: 1; padding: 40px 60px; width: 100%; max-width: 1000px; }
+        .main-content { position: relative; margin-left: 100px; flex-grow: 1; padding: 40px 60px; width: 100%; max-width: 1000px; }
         .header { border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 20px; margin-bottom: 40px; }
         .header .logo { font-family: 'Oswald', sans-serif; font-size: 2rem; font-weight: 700; color: var(--kcc-gold); letter-spacing: 2px; }
 
@@ -29,11 +42,14 @@
 
         .about-content { background: rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 40px; border-left: 6px solid var(--kcc-gold); line-height: 1.8; font-size: 1.1rem; color: var(--kcc-light-blue); }
         .about-content h3 { color: var(--text-light); font-family: 'Oswald', sans-serif; font-size: 1.5rem; margin-top: 0; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; }
+
+        .custom-text { position: absolute; padding: 10px; font-size: 2rem; line-height: 1.3; text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.8); white-space: pre-wrap; z-index: 5; }
+        .custom-image { position: absolute; max-width: 100%; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); z-index: 5; }
     </style>
 </head>
 <body>
     <div class="sidebar">
-        <div class="sidebar-logo"><i class="fa-solid fa-graduation-cap"></i></div>
+        <div class="sidebar-logo"><img src="{% static 'images/kcc-seal.png' %}" alt="Kabankalan Catholic College seal"></div>
         <ul class="sidebar-menu">
             <li><a href="{% url 'dashboard' %}" class="sidebar-btn" title="Home"><i class="fa-solid fa-house"></i><span>Home</span></a></li>
             <li><a href="{% url 'rooms' %}" class="sidebar-btn" title="Rooms"><i class="fa-solid fa-door-open"></i><span>Rooms</span></a></li>
@@ -47,7 +63,7 @@
             <div class="logo">KCC.</div>
         </div>
 
-        <h1 class="page-title">About <br><span>Kabankalan Catholic College.</span></h1>
+        <h1 class="page-title">{{ settings.heading|default:"About" }} <br><span>{{ settings.subheading|default:"Kabankalan Catholic College." }}</span></h1>
 
         <div class="about-content">
             {% if school_info %}
@@ -59,6 +75,14 @@
                 <p>School information not yet added. Please update it in the Admin Panel.</p>
             {% endif %}
         </div>
+
+        {% for el in settings.custom_elements %}
+            {% if el.type == 'text' %}
+                <div class="custom-text" style="top: {{ el.top }}; left: {{ el.left }}; width: {{ el.width }}; height: {{ el.height }}; font-family: {{ el.font }}; color: {{ el.color }};">{{ el.content }}</div>
+            {% elif el.type == 'image' %}
+                <img src="{{ el.content }}" class="custom-image" alt="" style="top: {{ el.top }}; left: {{ el.left }}; width: {{ el.width }};">
+            {% endif %}
+        {% endfor %}
     </div>
 </body>
 </html>
